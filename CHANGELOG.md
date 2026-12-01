@@ -4,6 +4,8 @@ Versionamento semântico: MAJOR quebra scripts existentes, MINOR adiciona funç�
 
 ## Não lançado
 
+## 0.4.0 (2026-12-01)
+
 - Releases no GitHub: cada versão publica `shkit.sh`, `install.sh` e `SHA256SUMS`, com atestação de proveniência. O workflow `release` roda o CI no Ubuntu e no macOS antes de publicar e instala pela URL pública depois.
 - `install.sh` na raiz: instala da release conferindo o sha256 (e a proveniência, com o `gh` logado; `SHKIT_VERIFY`) ou um bundle local com `--bundle`, que o `make install` usa. Substitui o `scripts/install.sh`; `SHKIT_HOME` troca o destino no lugar do `PREFIX`.
 - Link por major: `~/.local/lib/shkit/<major>/shkit.sh` aponta para a maior versão da major, e é o que os scripts carregam. O `~/.local/lib/shkit/shkit.sh` continua, apontando para a maior major.

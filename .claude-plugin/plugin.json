@@ -1,6 +1,6 @@
 {
   "name": "shkit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Skills do shkit: escrever scripts bash em cima da lib instalada e gerar wizards interativos para passos manuais",
   "author": {
     "name": "renatoadorno"
