@@ -1,0 +1,14 @@
+{
+  "name": "shkit",
+  "description": "Plugin do shkit, versionado junto com a lib",
+  "owner": {
+    "name": "renatoadorno"
+  },
+  "plugins": [
+    {
+      "name": "shkit",
+      "source": "./",
+      "description": "Skills do shkit: scripts bash em cima da lib instalada e wizards interativos"
+    }
+  ]
+}

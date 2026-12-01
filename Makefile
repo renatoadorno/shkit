@@ -1,7 +1,7 @@
 PREFIX ?= $(HOME)/.local
 VERSION := $(shell cat VERSION)
 
-.PHONY: build install test lint check tag
+.PHONY: build install test lint plugin check tag
 
 build:
 	@bash scripts/build.sh
@@ -15,9 +15,13 @@ test:
 	@bash test/run.sh
 
 lint: build
-	shellcheck -x shkit.sh src/*.sh lib/*.sh scripts/*.sh test/*.sh dist/shkit.sh
+	shellcheck -x shkit.sh src/*.sh lib/*.sh scripts/*.sh test/*.sh skills/*/*.sh dist/shkit.sh
 
-check: lint test
+# Valida o marketplace e o plugin (o validate não lê o frontmatter das skills: isso é do plugin_test).
+plugin:
+	@if command -v claude >/dev/null 2>&1; then claude plugin validate .; else echo "claude ausente: validate pulado"; fi
+
+check: lint plugin test
 
 # Tag anotada da versão atual. Rode depois do commit da release.
 tag:

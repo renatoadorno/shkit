@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+#
+# Configuração do Stripe: guia a criação das chaves de teste e grava no .env e no CI.
+# Gerado pela skill shkit:wizard. Rode ./<nome>.sh; WIZARD_FROM=N retoma da etapa N.
+# shellcheck disable=SC2329  # as etapas são chamadas pelo wizard::run
+
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source "${SHKIT:-$HOME/.local/lib/shkit/shkit.sh}" || { echo "shkit não encontrado: make -C ~/work/.tools/shkit install" >&2; exit 1; }
+shkit::require_version 0.3.0 || exit 1
+shkit::use wizard args
+
+args::description "Configuração do Stripe: guia a criação das chaves de teste e grava no .env e no GitHub Actions. Rode da pasta do projeto; WIZARD_FROM=N retoma da etapa N."
+args::parse "$@"
+
+# O .env e o repo do GitHub são os da raiz do projeto (a raiz git do diretório atual).
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+
+# ── Etapas: uma função por etapa, e cada uma começa com wizard::stage ─────────
+
+etapa_stripe_chaves() {
+  wizard::stage "Stripe: chaves de API"
+  wizard::say "Vamos pegar as chaves de teste do Stripe para o .env local e o CI."
+  wizard::open "https://dashboard.stripe.com/test/apikeys"
+  wizard::step "Na página API keys, copie a Publishable key (começa com pk_test_)."
+  wizard::ask STRIPE_PUBLISHABLE_KEY "Cole a publishable key:"
+  wizard::step "Clique em 'Reveal test key' na linha Secret key e copie."
+  wizard::ask_secret STRIPE_SECRET_KEY "Cole a secret key:"
+  wizard::save STRIPE_PUBLISHABLE_KEY
+  wizard::save STRIPE_SECRET_KEY
+  wizard::gh_secret STRIPE_SECRET_KEY # o CI usa esta
+}
+
+# ── Execução: a ordem aqui é a ordem das etapas. O "; exit" fica na última linha ──
+wizard::run "Configuração do Stripe" etapa_stripe_chaves; exit
