@@ -22,10 +22,24 @@ EOF
   chmod +x "$WZ/bin/xdg-open" "$WZ/bin/gh-stub"
 }
 
+# PATH do sistema sem o gh. No Mac ele vem do Homebrew e /usr/bin:/bin basta; no Ubuntu do CI
+# o gh real fica em /usr/bin, e o PATH vira uma pasta com links para tudo de lá menos ele.
+system_path_without_gh() {
+  if [[ ! -e /usr/bin/gh && ! -e /bin/gh ]]; then
+    printf '/usr/bin:/bin\n'
+    return 0
+  fi
+  mkdir -p "$WZ/sys"
+  ln -sf /usr/bin/* /bin/* "$WZ/sys/" 2>/dev/null || true
+  rm -f "$WZ/sys/gh"
+  printf '%s\n' "$WZ/sys"
+}
+
 # $1 = corpo do script (etapas + wizard::run). A entrada padrão do wizard vem do stdin do teste.
 # GH=1 coloca o stub do gh no PATH. O PATH só tem o necessário, para não achar o gh real.
 run_wizard() {
-  local body="$1" path="$WZ/bin:/usr/bin:/bin"
+  local body="$1" path
+  path="$WZ/bin:$(system_path_without_gh)"
   if [[ "${GH:-0}" == 1 ]]; then
     ln -sf "$WZ/bin/gh-stub" "$WZ/bin/gh"
   else
