@@ -37,9 +37,55 @@ log::info "rodando em $(os::name) $(os::arch)"
 
 ## Módulos
 
+- `args`: declare os argumentos e chame `args::parse "$@"`. Detalhes abaixo.
+- `ui`: estilização da saída (stdout). Detalhes abaixo.
 - `log`: `log::debug`, `log::info`, `log::success`, `log::warn`, `log::error` e `log::die`. Escrevem no stderr. Cor só em terminal e sem `NO_COLOR`. O debug só aparece com `SHKIT_DEBUG=1`.
 - `os`: `os::name` (`macos`, `linux`, `unknown`), `os::is_macos`, `os::is_linux`, `os::arch` (`arm64`, `x86_64`) e `os::distro` (o `ID` do `/etc/os-release`).
 - `require`: `require::has cmd` (só o código de saída), `require::cmd cmd...` e `require::env VAR...`, que listam tudo o que falta antes de falhar.
+
+### args
+
+```bash
+shkit::use args
+
+args::description "Publica o site"
+args::flag       "-v|--verbose"     "Mostra mais detalhes"
+args::option     "-e|--env" ENV     "Ambiente" --default homolog --choices "homolog prod"
+args::option     "--region" REGION  "Região AWS" --required
+args::positional arquivo            "Arquivo de entrada"
+args::positional destino            "Destino" --default s3
+args::rest       extras             "Repassados ao comando"
+args::parse "$@"
+
+[[ $ARG_VERBOSE == 1 ]] && log::debug "env=$ARG_ENV arquivo=$ARG_ARQUIVO"
+```
+
+- Cada valor vira `ARG_<NOME>` em maiúsculas, com `-` trocado por `_`. Flag vale `0` ou `1`.
+- Aceita `--env prod`, `--env=prod`, `-e prod`, `-eprod`, flags agrupadas (`-vq`) e `--` para encerrar as opções.
+- `-h` e `--help` geram a ajuda a partir das declarações e saem com 0.
+- Erro de uso (opção desconhecida, valor faltando, `--choices` violado, obrigatório ausente, argumento a mais) imprime a mensagem e sai com 2.
+- Posicional é obrigatório, a menos que tenha `--optional` ou `--default`. Obrigatório não pode vir depois de opcional.
+- Sem `args::rest`, argumento a mais é erro. Com ele, os extras vão para o array `ARGS_REST`. No bash 3.2 com `set -u`, array vazio dá erro: expanda com `${ARGS_REST[@]+"${ARGS_REST[@]}"}`.
+- `args::program NOME` troca o nome exibido na ajuda (padrão: nome do script). `args::reset` limpa as declarações.
+
+### ui
+
+```bash
+shkit::use ui
+
+ui::title "Deploy do site"
+ui::step 1 3 "Gerando o build"
+ui::subtitle "Configuração"
+ui::kv ambiente "$(ui::bold prod)"
+ui::item "jq instalado"
+ui::rule
+echo "Status: $(ui::green ok)"
+```
+
+- Inline, sem quebra de linha: `ui::bold`, `ui::dim`, `ui::italic`, `ui::underline`, `ui::red`, `ui::green`, `ui::yellow`, `ui::blue`, `ui::magenta`, `ui::cyan`, `ui::gray` e a genérica `ui::style "bold red" texto`.
+- Blocos: `ui::title` (com linha embaixo), `ui::subtitle` (`› texto`), `ui::item` (`  • texto`), `ui::kv chave valor` (largura em `SHKIT_UI_KV_WIDTH`, padrão 14), `ui::step atual total texto` (`[1/3] texto`) e `ui::rule [largura]`.
+- Cor ligada quando o stdout é terminal. `NO_COLOR` desliga, `FORCE_COLOR` liga, e o `NO_COLOR` vence. `ui::color on|off|auto` troca na hora.
+- O `ui` escreve no stdout, que é a saída do script. Mensagem de status e erro vai pelo `log`, no stderr.
 
 ## Versionamento
 
@@ -62,7 +108,7 @@ Semver no arquivo `VERSION`: MAJOR quebra scripts existentes, MINOR adiciona fun
 
 - Arquivo em `lib/<nome>.sh`, com nome em `[a-z0-9_]` e guard `[[ -n "${__SHKIT_<NOME>_LOADED:-}" ]] && return 0` no topo, exatamente nesse formato (o build remove essa linha).
 - Funções com o prefixo `<nome>::`. Funções internas com `<nome>::_`.
-- Use `return`, nunca `exit`. A única exceção é `log::die`.
+- Use `return`, nunca `exit`. As únicas exceções são `log::die` e `args::parse` (ajuda e erro de uso).
 - Não ligue `set -e`, `set -u` nem `pipefail`: isso é escolha do script que carrega o módulo.
 - Funcione com `set -u`: use `${VAR:-}` em toda variável que pode não existir.
 - Variável global com atribuição simples, sem `declare`. O loader do repo carrega o módulo dentro de uma função, e ali o `declare` cria variável local.
