@@ -42,7 +42,10 @@ trap 'rm -f "$tmp"' EXIT
 {
   cat <<'EOF'
 # shellcheck shell=bash
-# Gerado por scripts/build.sh a partir do repo shkit. Não edite: mude o repo e reinstale.
+EOF
+  printf '# shkit %s, gerado por scripts/build.sh do repo shkit. Não edite à mão: uma cópia\n' "$version"
+  cat <<'EOF'
+# junto de um script se atualiza copiando o bundle de uma versão mais nova.
 # Uso: source "$HOME/.local/lib/shkit/shkit.sh" || exit 1
 
 [[ -n "${__SHKIT_BUNDLE_LOADED:-}" ]] && return 0

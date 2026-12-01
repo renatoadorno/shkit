@@ -26,6 +26,25 @@ test_bundle_works_in_strict_mode() {
   assert_eq "$out" "$expected"
 }
 
+test_bundle_runs_wizard() {
+  build_bundle
+  local dir out
+  dir="$(mktemp -d)"
+  # shellcheck disable=SC2016
+  out="$(cd "$dir" && "$BASH" -c '
+    set -euo pipefail
+    source "$1"
+    shkit::use wizard
+    e1() { wizard::stage "Uma"; wizard::ask K "K:"; wizard::save K; }
+    wizard::run "Teste" e1; exit
+  ' _ "$BUNDLE" <<<$'\nvalor\n' 2>&1)"
+  local env_content
+  env_content="$(cat "$dir/.env")"
+  rm -rf "$dir"
+  assert_contains "$out" "✓ Concluído"
+  assert_eq "$env_content" "K='valor'"
+}
+
 test_bundle_use_unknown_fails() {
   build_bundle
   # shellcheck source=/dev/null

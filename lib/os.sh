@@ -27,6 +27,25 @@ os::arch() {
   esac
 }
 
+# Abre URL ou arquivo no app padrão (macOS, Linux e WSL). Retorna 1 se não houver como abrir.
+# xdg-open vem antes de open: no Debian, "open" é o openvt.
+os::open() {
+  local target="${1:-}"
+  [[ -n "$target" ]] || return 1
+  if command -v wslview >/dev/null 2>&1; then
+    wslview "$target" >/dev/null 2>&1
+  elif command -v explorer.exe >/dev/null 2>&1; then
+    # explorer.exe retorna 1 mesmo quando abre.
+    explorer.exe "$target" >/dev/null 2>&1 || true
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$target" >/dev/null 2>&1
+  elif command -v open >/dev/null 2>&1; then
+    open "$target" >/dev/null 2>&1
+  else
+    return 1
+  fi
+}
+
 # Imprime o ID do /etc/os-release (ubuntu, debian...), macos no Mac ou unknown.
 os::distro() {
   local file="${SHKIT_OS_RELEASE:-/etc/os-release}" id

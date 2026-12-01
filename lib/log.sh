@@ -1,11 +1,12 @@
 # shellcheck shell=bash
 # Log no stderr, para o stdout ficar livre para dados.
-# Cor só em terminal e sem NO_COLOR. Debug só com SHKIT_DEBUG=1.
+# Cor quando o stderr é terminal; NO_COLOR desliga, FORCE_COLOR liga (CI), NO_COLOR vence.
+# Debug só com SHKIT_DEBUG=1.
 
 [[ -n "${__SHKIT_LOG_LOADED:-}" ]] && return 0
 __SHKIT_LOG_LOADED=1
 
-if [[ -t 2 && -z "${NO_COLOR:-}" ]]; then
+if [[ -z "${NO_COLOR:-}" ]] && { [[ -n "${FORCE_COLOR:-}" && "${FORCE_COLOR:-}" != 0 ]] || [[ -t 2 ]]; }; then
   __SHKIT_C_RESET=$'\033[0m'
   __SHKIT_C_DIM=$'\033[2m'
   __SHKIT_C_BLUE=$'\033[34m'

@@ -26,6 +26,20 @@ test_log_debug_enabled() {
   assert_eq "$(SHKIT_DEBUG=1 log::debug x 2>&1)" "[debug] x"
 }
 
+# Mesma regra de cor do ui: FORCE_COLOR liga fora de terminal (CI), NO_COLOR vence.
+test_log_color_env() {
+  local esc=$'\033' out
+  # shellcheck disable=SC2016
+  out="$(FORCE_COLOR=1 "$BASH" -c 'source "$1/lib/log.sh"; log::error x' _ "$ROOT" 2>&1)"
+  assert_eq "$out" "${esc}[31m[erro]${esc}[0m x"
+  # shellcheck disable=SC2016
+  out="$(NO_COLOR=1 FORCE_COLOR=1 "$BASH" -c 'source "$1/lib/log.sh"; log::error x' _ "$ROOT" 2>&1)"
+  assert_eq "$out" "[erro] x"
+  # shellcheck disable=SC2016
+  out="$(FORCE_COLOR=0 "$BASH" -c 'source "$1/lib/log.sh"; log::error x' _ "$ROOT" 2>&1)"
+  assert_eq "$out" "[erro] x"
+}
+
 test_log_die_exits_1() {
   source "$ROOT/lib/log.sh"
   local err status=0

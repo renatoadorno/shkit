@@ -49,6 +49,39 @@ test_os_distro_missing_file() {
   assert_eq "$(SHKIT_OS_RELEASE=/nao/existe os::distro)" unknown
 }
 
+test_os_open_prefers_xdg_open_over_open() {
+  source "$ROOT/lib/os.sh"
+  local stub
+  stub="$(mktemp -d)"
+  trap 'rm -rf "$stub"' EXIT
+  # shellcheck disable=SC2016
+  printf '#!/bin/sh\necho "xdg $1" >>"%s/calls"\n' "$stub" >"$stub/xdg-open"
+  # shellcheck disable=SC2016
+  printf '#!/bin/sh\necho "open $1" >>"%s/calls"\n' "$stub" >"$stub/open"
+  chmod +x "$stub/xdg-open" "$stub/open"
+  PATH="$stub" os::open "https://x.test"
+  assert_eq "$(cat "$stub/calls")" "xdg https://x.test"
+}
+
+test_os_open_explorer_exit_1_is_success() {
+  source "$ROOT/lib/os.sh"
+  local stub
+  stub="$(mktemp -d)"
+  trap 'rm -rf "$stub"' EXIT
+  printf '#!/bin/sh\nexit 1\n' >"$stub/explorer.exe"
+  chmod +x "$stub/explorer.exe"
+  PATH="$stub" os::open "https://x.test"
+}
+
+test_os_open_without_opener_fails() {
+  source "$ROOT/lib/os.sh"
+  local stub
+  stub="$(mktemp -d)"
+  trap 'rm -rf "$stub"' EXIT
+  PATH="$stub" assert_fails os::open "https://x.test"
+  assert_fails os::open ""
+}
+
 test_os_distro_macos() {
   source "$ROOT/lib/os.sh"
   uname() { printf 'Darwin\n'; }
