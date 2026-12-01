@@ -40,18 +40,14 @@ tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
 {
-  cat <<'EOF'
-# shellcheck shell=bash
-EOF
-  printf '# shkit %s, gerado por scripts/build.sh do repo shkit. Não edite à mão: uma cópia\n' "$version"
-  cat <<'EOF'
-# junto de um script se atualiza copiando o bundle de uma versão mais nova.
-# Uso: source "$HOME/.local/lib/shkit/shkit.sh" || exit 1
-
-[[ -n "${__SHKIT_BUNDLE_LOADED:-}" ]] && return 0
-__SHKIT_BUNDLE_LOADED=1
-
-EOF
+  printf '# shellcheck shell=bash\n'
+  printf '# shkit %s, gerado por scripts/build.sh do repo shkit (github.com/renatoadorno/shkit).\n' "$version"
+  printf '# Não edite à mão. Scripts carregam com o cabeçalho do README, que instala a versão que falta.\n\n'
+  # Carregar de novo a mesma versão não faz nada; outra versão por cima (o cabeçalho, depois
+  # de instalar uma mais nova) recarrega tudo.
+  # shellcheck disable=SC2016
+  printf '[[ "${__SHKIT_BUNDLE_LOADED:-}" == "%s" ]] && return 0\n' "$version"
+  printf '__SHKIT_BUNDLE_LOADED="%s"\n\n' "$version"
   printf 'SHKIT_VERSION="%s"\n' "$version"
   printf '__SHKIT_MODULES="%s "\n' "$modules"
   printf '\n# --- core ---\n'

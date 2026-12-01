@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Loader do repo, para desenvolvimento e testes: carrega os módulos de lib/ arquivo por arquivo.
-# Scripts usam o bundle instalado (make install): ~/.local/lib/shkit/shkit.sh
+# Scripts usam o bundle instalado, pelo cabeçalho do README: ~/.local/lib/shkit/<major>/shkit.sh
 
 [[ -n "${__SHKIT_LOADED:-}" ]] && return 0
 __SHKIT_LOADED=1

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runner mínimo: carrega test/*_test.sh e roda cada função test_* num subshell.
-# Uso: bash test/run.sh   |   /bin/bash test/run.sh (bash 3.2 do macOS)
+# Uso: bash test/run.sh [trecho do nome]   |   /bin/bash test/run.sh (bash 3.2 do macOS)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export ROOT
@@ -25,6 +25,8 @@ assert_contains() {
   return 1
 }
 
+# shellcheck source=test/helpers.sh
+source "$ROOT/test/helpers.sh"
 for file in "$ROOT"/test/*_test.sh; do
   # shellcheck source=/dev/null
   source "$file"
@@ -33,6 +35,8 @@ done
 passed=0
 failed=0
 for t in $(declare -F | sed -n 's/^declare -f \(test_.*\)$/\1/p'); do
+  # bash test/run.sh install: só os testes com "install" no nome.
+  [[ "$t" == *"${1:-}"* ]] || continue
   # Fora de um if: dentro da condição o bash ignora o set -e do subshell.
   ( set -e; "$t" )
   # shellcheck disable=SC2181

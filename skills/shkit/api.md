@@ -12,7 +12,8 @@ Convenções que valem para tudo:
 
 - `shkit::use mod...` declara os módulos que o script usa; falha (1) se algum não existir. No bundle instalado todos já vêm carregados.
 - `shkit::version` imprime a versão carregada.
-- `shkit::require_version X.Y.Z` retorna 1 se a versão carregada for menor, 2 se o argumento não for X.Y.Z.
+- `shkit::require_version X.Y.Z` retorna 1 se a versão carregada for menor ou de outra major (desde 0.4.0: major nova quebra scripts), com o comando para instalar a exigida; 2 se o argumento não for X.Y.Z.
+- Carregar de novo o mesmo bundle não faz nada; um bundle de outra versão por cima recarrega tudo (0.4.0). É o que o cabeçalho de carga, descrito na skill `shkit`, faz depois de instalar uma versão mais nova.
 
 ## log (0.1.0)
 

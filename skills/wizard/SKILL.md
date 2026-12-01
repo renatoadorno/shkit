@@ -30,12 +30,12 @@ Para cada etapa, escreva o caminho exato que a pessoa segue: qual URL abrir, o q
 
 O `.env` e o repo do GitHub são os do diretório onde o wizard roda; o template faz `cd` para a raiz git desse diretório, e o banner mostra a pasta e o `.env` em uso.
 
-- **Uso único, nesta máquina** (o caso padrão): o script fica no scratchpad ou em `scripts/` sem commit, carrega o shkit instalado e é apagado quando o trabalho termina. Diga ao usuário de qual pasta rodar. Sem repo nenhum (uma migração solta), o `.env` cai na pasta atual: indique a pasta ou defina `WIZARD_ENV_FILE` no topo do script.
-- **Caminho de setup repetível no repo,** para outras pessoas: elas não têm o shkit, e o wizard leva uma cópia dele, como no modo copiado da skill `shkit:shkit` (usar a cópia que o repo já tem ou perguntar antes de copiar). Troque a linha do `source` do template pela desse modo. Commite o wizard só quando o usuário quiser esse caminho no repo, e aponte para ele no README.
+- **Uso único, nesta máquina** (o caso padrão): o script fica no scratchpad ou em `scripts/` sem commit e é apagado quando o trabalho termina. Diga ao usuário de qual pasta rodar. Sem repo nenhum (uma migração solta), o `.env` cai na pasta atual: indique a pasta ou defina `WIZARD_ENV_FILE` no topo do script.
+- **Caminho de setup repetível no repo,** para outras pessoas: o cabeçalho do template instala o shkit do GitHub na primeira execução, na máquina de quem roda; nada da lib vai para o repo. Diga isso ao usuário. Commite o wizard só quando ele quiser esse caminho no repo, e aponte para ele no README.
 
 ## 4. Escrever o wizard
 
-Copie [template.sh](template.sh) para o destino, ajuste o `args::description` e troque a etapa de exemplo pelas suas, uma função por etapa, em ordem de dependência. Liste as funções no `wizard::run` da última linha: a ordem ali é a ordem de execução e o total é contado sozinho.
+Copie [template.sh](template.sh) para o destino, ajuste o `args::description` e troque a etapa de exemplo pelas suas, uma função por etapa, em ordem de dependência. Liste as funções no `wizard::run` da última linha: a ordem ali é a ordem de execução e o total é contado sozinho. O cabeçalho do template fica como está; suba o `SHKIT_MIN` só se usar função mais nova que ele (passo 1 da skill `shkit:shkit`).
 
 - Cada etapa começa com `wizard::stage` e cuida de uma tarefa só. O `wizard::run` já pausa entre etapas, então a etapa termina na última ação.
 - `wizard::open` antes de pedir o valor que está naquela página, fora de qualquer laço.

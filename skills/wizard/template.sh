@@ -6,9 +6,15 @@
 
 set -euo pipefail
 
+# shkit: carrega a lib; se ela faltar ou for antiga, instala a SHKIT_MIN da release no GitHub.
+SHKIT_MIN=0.4.0
+SHKIT="${SHKIT:-${SHKIT_HOME:-$HOME/.local/lib/shkit}/${SHKIT_MIN%%.*}/shkit.sh}"
 # shellcheck source=/dev/null
-source "${SHKIT:-$HOME/.local/lib/shkit/shkit.sh}" || { echo "shkit não encontrado: make -C ~/work/.tools/shkit install" >&2; exit 1; }
-shkit::require_version 0.3.0 || exit 1
+{ [[ -r "$SHKIT" ]] && source "$SHKIT" && shkit::require_version "$SHKIT_MIN"; } 2>/dev/null || {
+  shkit_installer="$(curl -fsSL "https://github.com/renatoadorno/shkit/releases/download/v$SHKIT_MIN/install.sh")" &&
+    bash -c "$shkit_installer" install.sh "$SHKIT_MIN" >&2 &&
+    source "$SHKIT" && shkit::require_version "$SHKIT_MIN"
+} || { echo "shkit $SHKIT_MIN: não consegui instalar (https://github.com/renatoadorno/shkit)" >&2; exit 1; }
 shkit::use wizard args
 
 args::description "Configuração do Stripe: guia a criação das chaves de teste e grava no .env e no GitHub Actions. Rode da pasta do projeto; WIZARD_FROM=N retoma da etapa N."

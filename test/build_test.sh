@@ -68,6 +68,26 @@ test_bundle_loads_all_after_repo_module() {
   declare -F os::name require::cmd shkit::use >/dev/null
 }
 
+# A mesma versão de novo não recarrega; outra versão por cima recarrega (o cabeçalho
+# carrega a instalada, instala uma mais nova e carrega de novo).
+test_bundle_guard_reloads_only_other_version() {
+  build_bundle
+  local newer="$BUNDLE.newer"
+  fake_bundle 99.0.0 "$newer"
+  # shellcheck source=/dev/null
+  source "$BUNDLE"
+  # shellcheck disable=SC2329
+  log::info() { printf 'sobrescrita\n'; }
+  # shellcheck source=/dev/null
+  source "$BUNDLE"
+  assert_eq "$(log::info x)" "sobrescrita"
+  # shellcheck source=/dev/null
+  source "$newer"
+  rm -f "$newer"
+  assert_eq "$(shkit::version)" "99.0.0"
+  assert_eq "$(log::info x 2>&1)" "[info] x"
+}
+
 test_bundle_is_idempotent() {
   build_bundle
   local second

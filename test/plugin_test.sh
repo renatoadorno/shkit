@@ -56,6 +56,85 @@ test_skill_links_exist() {
   done
 }
 
+template_min() {
+  sed -n 's/^SHKIT_MIN=//p' "$ROOT/skills/wizard/template.sh"
+}
+
+# O cabeçalho da skill e do README é o mesmo do template (que os testes rodam), fora o SHKIT_MIN.
+test_skill_header_matches_template() {
+  local extract='/^# shkit: carrega a lib/,/^} || { echo "shkit/p'
+  local template file
+  template="$(sed -n "$extract" "$ROOT/skills/wizard/template.sh" | sed 's/^SHKIT_MIN=.*/SHKIT_MIN=X/')"
+  [[ -n "$template" ]]
+  for file in "$ROOT/skills/shkit/SKILL.md" "$ROOT/README.md"; do
+    assert_eq "$(sed -n "$extract" "$file" | sed 's/^SHKIT_MIN=.*/SHKIT_MIN=X/')" "$template"
+  done
+}
+
+# curl falso: registra a chamada e troca a URL de releases do GitHub pela release falsa.
+header_setup() {
+  H_TMP="$(mktemp -d)"
+  trap 'rm -rf "$H_TMP"' EXIT
+  mkdir -p "$H_TMP/bin" "$H_TMP/releases"
+  # shellcheck disable=SC2016
+  printf '%s\n' '#!/usr/bin/env bash' \
+    'printf "%s\n" "$*" >>"$CURL_CALLS"' \
+    'gh="https://github.com/renatoadorno/shkit/releases"' \
+    'args=()' \
+    'for a in "$@"; do [[ "$a" == "$gh"* ]] && a="file://$FAKE_RELEASES${a#"$gh"}"; args+=("$a"); done' \
+    'exec "$REAL_CURL" "${args[@]}"' >"$H_TMP/bin/curl"
+  chmod +x "$H_TMP/bin/curl"
+  REAL_CURL="$(command -v curl)"
+  unset SHKIT
+  export REAL_CURL FAKE_RELEASES="$H_TMP/releases" CURL_CALLS="$H_TMP/calls" \
+    SHKIT_HOME="$H_TMP/home" SHKIT_VERIFY=off WIZARD_CHECK=1
+  : >"$CURL_CALLS"
+}
+
+run_template() {
+  (cd "$H_TMP" && PATH="$H_TMP/bin:/usr/bin:/bin" "$BASH" "$ROOT/skills/wizard/template.sh" 2>&1)
+}
+
+test_template_installs_shkit_on_first_run() {
+  header_setup
+  local min out
+  min="$(template_min)"
+  fake_release "$H_TMP/releases" "$min"
+  out="$(run_template)"
+  assert_contains "$out" "wizard ok: Configuração do Stripe, 1 etapas"
+  assert_contains "$out" "shkit $min instalado em $H_TMP/home/$min/shkit.sh"
+  assert_contains "$(<"$CURL_CALLS")" "-fsSL https://github.com/renatoadorno/shkit/releases/download/v$min/install.sh"
+  assert_eq "$(readlink "$H_TMP/home/${min%%.*}")" "$min"
+  # Já instalado: segue sem baixar nada.
+  : >"$CURL_CALLS"
+  out="$(run_template)"
+  assert_eq "$out" "$(printf 'wizard ok: Configuração do Stripe, 1 etapas\n  1. etapa_stripe_chaves')"
+  assert_eq "$(<"$CURL_CALLS")" ""
+}
+
+test_template_updates_older_shkit() {
+  header_setup
+  local min old out
+  min="$(template_min)"
+  old="${min%%.*}.0.0"
+  [[ "$old" != "$min" ]]
+  fake_bundle "$old" "$H_TMP/old.sh"
+  "$BASH" "$ROOT/install.sh" --bundle "$H_TMP/old.sh" 2>/dev/null
+  fake_release "$H_TMP/releases" "$min"
+  out="$(run_template)"
+  assert_contains "$out" "wizard ok"
+  assert_eq "$(readlink "$H_TMP/home/${min%%.*}")" "$min"
+}
+
+test_template_stops_when_install_fails() {
+  header_setup
+  local out status=0
+  out="$(run_template)" || status=$?
+  assert_eq "$status" 1
+  assert_contains "$out" "shkit $(template_min): não consegui instalar"
+  assert_fails grep -q "wizard ok" <<<"$out"
+}
+
 # O template roda de ponta a ponta contra o bundle, com stubs de navegador e sem gh.
 test_wizard_template_runs() {
   local tmp out
@@ -64,7 +143,7 @@ test_wizard_template_runs() {
   mkdir -p "$tmp/bin" "$tmp/proj"
   printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/xdg-open"
   chmod +x "$tmp/bin/xdg-open"
-  "$BASH" "$ROOT/scripts/build.sh" "$tmp/shkit.sh" 2>/dev/null
+  fake_bundle "$(template_min)" "$tmp/shkit.sh"
   out="$(cd "$tmp/proj" && SHKIT="$tmp/shkit.sh" PATH="$tmp/bin:/usr/bin:/bin" \
     "$BASH" "$ROOT/skills/wizard/template.sh" <<<$'\npk_test_1\nsk_test_1\n' 2>&1)"
   assert_contains "$out" "▸ Etapa 1/1 · Stripe: chaves de API"
@@ -81,7 +160,7 @@ test_wizard_template_help_and_repo_root() {
   mkdir -p "$tmp/bin" "$tmp/repo/sub/dir"
   printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/xdg-open"
   chmod +x "$tmp/bin/xdg-open"
-  "$BASH" "$ROOT/scripts/build.sh" "$tmp/shkit.sh" 2>/dev/null
+  fake_bundle "$(template_min)" "$tmp/shkit.sh"
   out="$(SHKIT="$tmp/shkit.sh" "$BASH" "$ROOT/skills/wizard/template.sh" --help </dev/null)"
   assert_contains "$out" "Uso: template.sh [opções]"
   assert_contains "$out" "WIZARD_FROM=N retoma"

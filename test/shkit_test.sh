@@ -53,10 +53,25 @@ test_require_version() {
   shkit::require_version 0.2.0
   err="$(shkit::require_version 0.3.0 2>&1)" || status=$?
   assert_eq "$status" 1
-  assert_eq "$err" "shkit: versão 0.2.0 carregada, o script exige 0.3.0 ou maior"
+  assert_eq "$err" "shkit: o script exige a 0.3.0 ou outra 0.x mais nova, e a versão carregada é a 0.2.0
+shkit: instale com: curl -fsSL https://github.com/renatoadorno/shkit/releases/download/v0.3.0/install.sh | bash -s -- 0.3.0"
   status=0
   shkit::require_version v1 2>/dev/null || status=$?
   assert_eq "$status" 2
+}
+
+# Major nova quebra scripts: a 1.0.0 não serve a quem pediu 0.4.0, nem o contrário.
+test_require_version_same_major() {
+  source "$ROOT/shkit.sh"
+  local err status=0
+  SHKIT_VERSION=1.0.0
+  err="$(shkit::require_version 0.4.0 2>&1)" || status=$?
+  assert_eq "$status" 1
+  assert_contains "$err" "o script exige a 0.4.0 ou outra 0.x mais nova, e a versão carregada é a 1.0.0"
+  SHKIT_VERSION=0.9.0
+  assert_fails shkit::require_version 1.0.0 2>/dev/null
+  SHKIT_VERSION=010.1.0
+  shkit::require_version 10.0.0
 }
 
 test_guard_avoids_reload() {

@@ -27,16 +27,21 @@ shkit::_version_ge() {
   return 1
 }
 
-# Uso: shkit::require_version 0.2.0 || exit 1
+# Uso: shkit::require_version 0.4.0 || exit 1
+# Aceita a versão carregada se ela for da mesma major e maior ou igual: major nova quebra scripts.
 shkit::require_version() {
-  local min="${1:-}"
+  local min="${1:-}" loaded="${SHKIT_VERSION:-}"
   if ! [[ "$min" =~ $__SHKIT_VERSION_RE ]]; then
     printf 'shkit: versão inválida: %s (use X.Y.Z)\n' "$min" >&2
     return 2
   fi
-  if shkit::_version_ge "$SHKIT_VERSION" "$min"; then
+  if [[ "$loaded" =~ $__SHKIT_VERSION_RE ]] && ((10#${loaded%%.*} == 10#${min%%.*})) &&
+    shkit::_version_ge "$loaded" "$min"; then
     return 0
   fi
-  printf 'shkit: versão %s carregada, o script exige %s ou maior\n' "$SHKIT_VERSION" "$min" >&2
+  printf 'shkit: o script exige a %s ou outra %s.x mais nova, e a versão carregada é a %s\n' \
+    "$min" "${min%%.*}" "${loaded:-desconhecida}" >&2
+  printf 'shkit: instale com: curl -fsSL %s/v%s/install.sh | bash -s -- %s\n' \
+    "https://github.com/renatoadorno/shkit/releases/download" "$min" "$min" >&2
   return 1
 }

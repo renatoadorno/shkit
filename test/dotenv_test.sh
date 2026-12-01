@@ -8,8 +8,9 @@ dotenv_setup() {
   F="$TMPD/.env"
 }
 
+# GNU primeiro: o stat -f do GNU (sistema de arquivos) aceita '%Lp' e imprime lixo com saída 0.
 file_mode() {
-  if stat -f '%Lp' "$1" >/dev/null 2>&1; then stat -f '%Lp' "$1"; else stat -c '%a' "$1"; fi
+  stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"
 }
 
 test_dotenv_set_creates_0600() {
